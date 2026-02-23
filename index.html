@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle Game</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      background: #87ceeb;
+      margin: 0;
+      overflow: hidden;
+      margin-left: 250px; /* Same as #profile-bar width */
+    }
+    h1 {
+      font-size: 3em;
+      margin-bottom: 40px;
+      margin-top: 70px;  /* Padding from top since sidebar is fixed */
+    }
+    button {
+      font-size: 1.2em;
+      padding: 12px 32px;
+      border-radius: 10px;
+      border: none;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover { background: #0056b3; }
+    .cloud {
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0.85;
+      box-shadow: 40px 10px 0 0 #fff, 80px 0px 0 0 #fff, 60px 20px 0 0 #fff;
+      width: 80px;
+      height: 50px;
+      animation: floatClouds 30s linear infinite;
+      transition: transform 0.3s;
+    }
+    .cloud:hover { transform: scale(1.18); z-index: 10; }
+    .cloud.small {
+      width: 50px;
+      height: 30px;
+      box-shadow: 25px 5px 0 0 #fff, 45px 0px 0 0 #fff, 35px 12px 0 0 #fff;
+      opacity: 0.7;
+      animation-duration: 40s;
+    }
+    .cloud.large {
+      width: 120px;
+      height: 70px;
+      box-shadow: 60px 15px 0 0 #fff, 110px 0px 0 0 #fff, 90px 25px 0 0 #fff;
+      opacity: 0.9;
+      animation-duration: 25s;
+      left: -150px;
+    }
+    @keyframes floatClouds {
+      0% { left: -150px; }
+      100% { left: 110vw; }
+    }
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    /* Sidebar/Profile Bar */
+    #profile-bar {
+      position: fixed;
+      top: -1px;
+      left: 0;
+      width: 250px;
+      height: 100vh;
+      background: #020000;
+      color: rgb(255, 255, 255);
+      padding: 28px 18px 18px 18px;
+      border-radius: 0 20px 20px 0;
+      margin: 0;
+      box-shadow: 2px 0 18px rgba(35,78,158,0.11);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 24px;
+      z-index: 1000;
+      font-size: 1.08em;
+    }
+    #profile-bar span { font-weight: bold; }
+    #edit-profile-btn {
+      font-size:1em;
+      margin:0;
+      padding:8px 13px;
+      border-radius:7px;
+    }
+    #delete-profile-btn {
+      font-size:1em;
+      margin:0;
+      margin-left:0;
+      padding:8px 13px;
+      border-radius:7px;
+      background:#e74c3c;
+      color:#fff;
+      border:none;
+      cursor:pointer;
+    }
+    #delete-profile-btn:hover { background:#b71c1c; }
+
+    /* Popup styles */
+    #profile-popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%);
+      background: #efe6e6;
+      color: #036;
+      border-radius: 15px;
+      box-shadow: 0 12px 32px 0 rgba(0,0,0,0.18);
+      z-index: 1002;
+      min-width: 270px;
+      max-width: 96vw;
+      padding: 22px 20px 18px 20px;
+      animation: fadeInProfile .24s cubic-bezier(.62,0,.58,1.16);
+    }
+    @keyframes fadeInProfile {
+      from {opacity:0;transform:translate(-50%,-60%) scale(.94);}
+      to  {opacity:1;transform:translate(-50%,-50%) scale(1);}
+    }
+    #profile-popup h2 {margin-top:0;}
+    #profile-popup input {
+      margin-top:10px;
+      margin-bottom:7px;
+      width:97%;
+      font-size:1em;
+      border-radius:7px;
+      border:1px solid #bbb;
+      padding: 8px 7px;
+    }
+    #profile-popup label {font-weight: bold;}
+    .profile-list {
+      list-style:none;
+      padding:0;
+      margin:0 0 15px 0;
+    }
+    .profile-list li {
+      margin: 9px 0;
+      cursor:pointer;
+      padding:6px 3px;
+      border-radius: 7px;
+    }
+    .profile-list li.selected { background:#d6e9fe; font-weight: bold;}
+    .profile-list li:hover   { background:#d6e9fe; }
+    .popup-actions {
+      display:flex;
+      gap:14px;
+      margin-top:13px;
+    }
+    .popup-actions button {font-size:.98em;padding: 7px 22px;}
+    #popup-overlay {
+      position:fixed;
+      left:0;
+      top:0;
+      width:100vw;
+      height:100vh;
+      background:rgba(36,49,80,0.12);
+      z-index:1001;
+      display:none;
+    }
+    #profile-error {
+      color: #c01818;
+      margin-top: 8px;
+      min-height: 18px;
+      font-size: 0.98em;
+    }
+    .delete-btn {
+      background: #e74c3c;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.95em;
+      margin-left: 10px;
+      padding: 3px 11px 3px 7px;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+    .delete-btn:hover { background: #b71c1c; }
+  </style>
+</head>
+<body>
+  <div class="cloud" style="top: 10vh; animation-delay: 0s;"></div>
+  <div class="cloud small" style="top: 30vh; animation-delay: 10s;"></div>
+  <div class="cloud large" style="top: 60vh; animation-delay: 5s;"></div>
+  <div class="cloud" style="top: 80vh; animation-delay: 15s;"></div>
+
+  <div id="popup-overlay"></div>
+  <!-- Profile Sidebar Bar -->
+  <div id="profile-bar">
+    <div><span id="profile-name"></span></div>
+    <div><span id="profile-number"></span></div>
+    <div><span id="profile-points"></span></div>
+    <div style="display: flex; gap: 8px;">
+      <button id="edit-profile-btn">Change Profile</button>
+      <button id="delete-profile-btn">Delete</button>
+    </div>
+  </div>
+  <!-- Profile create/select popup -->
+  <div id="profile-popup">
+    <h2>Player Profiles</h2>
+    <ul class="profile-list" id="profile-list"></ul>
+    <form id="profile-form" autocomplete="off">
+      <label>Name:<br><input id="profile-name-input" required maxlength="20"></label><br>
+      <label>Number:<br><input type="number" id="profile-number-input" required></label><br>
+      <div class="popup-actions">
+        <button type="submit" id="create-profile-btn">Add Profile</button>
+        <button type="button" onclick="closeProfilePopup()">Close</button>
+      </div>
+    </form>
+    <div id="profile-error"></div>
+  </div>
+  <h1>Puzzle Game</h1>
+  <div class="button-group">
+    <button onclick="window.location.href='game.html'">25 points</button>
+    <button onclick="window.location.href='game1.html'">50 points</button>
+    <button onclick="window.location.href='game2.html'">100 points</button>
+  </div>
+<script>
+let profiles = [];
+let currentIndex = 0;
+
+function saveProfiles() {
+  localStorage.setItem('puzzle-profiles', JSON.stringify(profiles));
+  localStorage.setItem('puzzle-selected', currentIndex);
+}
+function loadProfiles() {
+  profiles = JSON.parse(localStorage.getItem('puzzle-profiles')||'[]');
+  if (!Array.isArray(profiles)) profiles = [];
+  currentIndex = parseInt(localStorage.getItem('puzzle-selected')) || 0;
+  if (currentIndex < 0 || currentIndex >= profiles.length) currentIndex = 0;
+}
+function displayProfileBar() {
+  const bar = document.getElementById('profile-bar');
+  if (profiles.length === 0) { bar.style.display="none"; return; }
+  bar.style.display = '';
+  let p = profiles[currentIndex];
+  document.getElementById('profile-name').textContent = "Name: " + p.name;
+  document.getElementById('profile-number').textContent = "Number: " + p.number;
+  document.getElementById('profile-points').textContent = "Points: " + p.points;
+}
+function openProfilePopup() {
+  updateProfileList();
+  document.getElementById('popup-overlay').style.display = 'block';
+  document.getElementById('profile-popup').style.display = 'block';
+  document.getElementById('profile-form').reset();
+  document.getElementById('profile-error').textContent = '';
+}
+function closeProfilePopup() {
+  document.getElementById('popup-overlay').style.display = 'none';
+  document.getElementById('profile-popup').style.display = 'none';
+}
+document.getElementById('edit-profile-btn').onclick = openProfilePopup;
+document.getElementById('popup-overlay').onclick = closeProfilePopup;
+
+// Popup list with delete button for each profile
+function updateProfileList() {
+  let ul = document.getElementById('profile-list');
+  ul.innerHTML = '';
+  profiles.forEach((p, idx) => {
+    let li = document.createElement('li');
+    li.textContent = `${p.name} (#${p.number}, Points: ${p.points})`;
+    // --- DELETE BUTTON in SELECTOR ---
+    let delBtn = document.createElement('button');
+    delBtn.textContent = "🗑️";
+    delBtn.title = "Delete profile";
+    delBtn.className = "delete-btn";
+    delBtn.onclick = function(e) {
+      e.stopPropagation();
+      if (confirm('Delete this profile?')) {
+        profiles.splice(idx,1);
+        if (profiles.length === 0) {
+          currentIndex = 0;
+        } else if (currentIndex === idx) {
+          currentIndex = 0;
+        } else if (currentIndex > idx) {
+          currentIndex--;
+        }
+        saveProfiles();
+        updateProfileList();
+        displayProfileBar();
+        if(profiles.length === 0) openProfilePopup();
+      }
+    };
+    li.appendChild(delBtn);
+    // --- END POPUP DELETE BUTTON ---
+    if (idx === currentIndex) li.classList.add('selected');
+    li.onclick = function() {
+      currentIndex = idx;
+      saveProfiles();
+      displayProfileBar();
+      closeProfilePopup();
+    };
+    ul.appendChild(li);
+  });
+}
+
+// Add profile
+document.getElementById('profile-form').onsubmit = function(e) {
+  e.preventDefault();
+  const name = document.getElementById('profile-name-input').value.trim();
+  const number = document.getElementById('profile-number-input').value.trim();
+  let err = '';
+  if (!name) err = 'Please enter a name.';
+  else if (!number) err = 'Please enter a number.';
+  else if (profiles.some(p => p.number === number))
+    err = 'A player with that number already exists!';
+  if (err) {
+    document.getElementById('profile-error').textContent = err;
+    return;
+  }
+  profiles.push({ name, number, points: 0 });
+  currentIndex = profiles.length-1;
+  saveProfiles();
+  displayProfileBar();
+  closeProfilePopup();
+};
+
+// Delete currently selected profile in bar
+document.getElementById('delete-profile-btn').onclick = function() {
+  if (!profiles.length) return;
+  if (confirm('Delete this player profile?')) {
+    profiles.splice(currentIndex, 1);
+    if (profiles.length === 0) {
+      currentIndex = 0;
+      saveProfiles();
+      displayProfileBar();
+      openProfilePopup();
+    } else {
+      if (currentIndex >= profiles.length) currentIndex = 0;
+      saveProfiles();
+      displayProfileBar();
+    }
+  }
+};
+
+// Demo point increment (optional, unused)
+function incrementPoints() {
+  if (profiles.length) {
+    profiles[currentIndex].points++;
+    saveProfiles();
+    displayProfileBar();
+  }
+}
+
+window.onload = function() {
+  loadProfiles();
+  displayProfileBar();
+  if (profiles.length === 0) openProfilePopup();
+};
+</script>
+</body>
+</html>

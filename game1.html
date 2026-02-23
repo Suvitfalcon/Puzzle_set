@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Puzzle Game</title>
+  <style>
+    body {
+      background: #000;
+      min-height: 100vh;
+      margin: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0.8;
+      transition: box-shadow 0.2s, background 0.2s;
+      pointer-events: auto;
+    }
+    .star:hover {
+      background: #fffbe7;
+      box-shadow: 0 0 12px 4px #ffd500, 0 0 24px 8px rgb(175, 121, 89);
+      opacity: 1;
+      z-index: 100;
+    }
+    #profile-bar { 
+      background: #fff;
+      color: #036;
+      padding: 10px 24px 10px 22px;
+      border-radius: 10px; 
+      margin:20px auto 10px auto;
+      font-size: 1.1em;
+      box-shadow: 1px 2px 12px rgba(35,78,158,0.08);
+      display: flex;
+      align-items:center;
+      min-width:220px;
+      max-width:420px;
+      gap: 16px;
+      justify-content: center;
+    }
+    #profile-bar span { font-weight: bold; }
+    #puzzle-board { 
+      display: grid; 
+      grid-template-columns: repeat(6, 60px); 
+      grid-template-rows: repeat(6, 60px); 
+      gap: 2px; 
+      margin: 0 auto; 
+    }
+    .piece { 
+      width: 60px; 
+      height: 60px; 
+      border: 1px solid #ccc; 
+      background-size: 360px 360px; 
+      cursor: grab; 
+    }
+    #game-container { display: flex; flex-direction: column; align-items: center; }
+    h2 { margin-top: 30px; color: #fff; }
+    .hint-btn {
+      margin-top: 10px;
+      margin-bottom: 10px;
+      font-size: 1.1em;
+      padding: 8px 28px;
+      border-radius: 8px;
+      border: none;
+      background: #ffd600;
+      color: #333;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: background 0.2s;
+      z-index: 2;
+    }
+    .hint-btn:disabled {
+      background: #ccc;
+      color: #888;
+      cursor: not-allowed;
+    }
+    .hint-highlight {
+      outline: 4px solid #ffd600;
+      z-index: 20 !important;
+      animation: hintPulse 1s ease-in-out 2;
+    }
+    .hint-target {
+      outline: 4px dashed #00e676;
+      z-index: 20 !important;
+      animation: hintPulseTarget 1s ease-in-out 2;
+    }
+    @keyframes hintPulse {
+      0%, 100% { outline-color: #ffd600; }
+      50% { outline-color: #fffde7; }
+    }
+    @keyframes hintPulseTarget {
+      0%, 100% { outline-color: #00e676; }
+      50% { outline-color: #b9ffd6; }
+    }
+    #timer {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      background: #1976d2;
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 1.3em;
+      font-family: monospace;
+      z-index: 10;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: font-size 0.2s, background 0.2s, color 0.2s;
+    }
+    #timer.warning {
+      font-size: 2.2em;
+      background: #ff1744;
+      color: #fff700;
+      animation: timerPulse 0.5s alternate infinite;
+    }
+    @keyframes timerPulse {
+      0% { box-shadow: 0 0 12px 4px #ff1744; }
+      100% { box-shadow: 0 0 24px 8px #fff700; }
+    }
+    .puzzle-frame {
+      border: 10px solid #e90000;
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      padding: 18px;
+      background: #fff;
+      margin-top: 32px;
+      margin-bottom: 32px;
+      display: inline-block;
+    }
+  </style>
+</head>
+<body>
+  <div id="profile-bar">
+    <span id="profile-info-text">No profile selected.</span>
+  </div>
+  <div id="timer">Time: 0s</div>
+  <div id="game-container">
+    <h2>Level 2</h2>
+    <button onclick="window.location.href='index.html'" class="hint-btn" style="background:#007bff;color:#fff;">Home</button>
+    <div class="puzzle-frame">
+      <div id="puzzle-board"></div>
+    </div>
+  </div>
+  <script>
+    // Add stars to the background
+    (function createStars() {
+      const starCount = 120;
+      for (let i = 0; i < starCount; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.top = Math.random() * 100 + 'vh';
+        star.style.left = Math.random() * 100 + 'vw';
+        star.style.width = (Math.random() * 2 + 1) + 'px';
+        star.style.height = star.style.width;
+        star.style.opacity = 0.6 + Math.random() * 0.4;
+        document.body.appendChild(star);
+      }
+    })();
+
+    // Show profile in header bar
+    function displayProfileBar() {
+      let text = 'No profile selected.';
+      let profiles = JSON.parse(localStorage.getItem('puzzle-profiles')||'[]');
+      let idx = parseInt(localStorage.getItem('puzzle-selected')) || 0;
+      if (Array.isArray(profiles) && profiles.length && profiles[idx]) {
+        const p = profiles[idx];
+        text = `Name: <b>${p.name}</b> | Number: <b>${p.number}</b> | Points: <b id="profile-point">${p.points}</b>`;
+      }
+      document.getElementById('profile-info-text').innerHTML = text;
+    }
+
+    const imgUrl = 'puzzle.jpg';  
+    let originalPositions = [];
+    let pieces = [];
+    let dragged = null;
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    const maxTime = 40; // total time in seconds
+
+    function startTimer() {
+      secondsElapsed = maxTime;
+      const timerEl = document.getElementById('timer');
+      timerEl.textContent = 'Time: ' + secondsElapsed + 's';
+      timerEl.classList.remove('warning');
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsElapsed--;
+        timerEl.textContent = 'Time: ' + secondsElapsed + 's';
+        if (secondsElapsed <= 10) {
+          timerEl.classList.add('warning');
+        } else {
+          timerEl.classList.remove('warning');
+        }
+        if (secondsElapsed <= 0) {
+          stopTimer();
+          window.location.href = 'timeout.html';
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+    }
+
+    function createPuzzle() {
+      const board = document.getElementById('puzzle-board');
+      board.innerHTML = '';
+      originalPositions = [];
+      pieces = [];
+
+      const size = 6; // 6x6 grid
+
+      for (let row = 0; row < size; row++) {
+        for (let col = 0; col < size; col++) {
+          const idx = row * size + col;
+          const div = document.createElement('div');
+          div.className = 'piece';
+          div.style.backgroundImage = `url('${imgUrl}')`;
+          div.style.backgroundPosition = `-${col*60}px -${row*60}px`;
+          div.setAttribute('data-position', idx);
+          div.draggable = true;
+          div.addEventListener('dragstart', e => { dragged = div; });
+          div.addEventListener('dragover', e => e.preventDefault());
+          div.addEventListener('drop', function(e) {
+            e.preventDefault();
+            if (dragged && dragged !== this) {
+              const board = document.getElementById('puzzle-board');
+              const temp = document.createElement('div');
+              board.replaceChild(temp, dragged);
+              board.replaceChild(dragged, this);
+              board.replaceChild(this, temp);
+              checkWin();
+            }
+          });
+          originalPositions.push(idx);
+          pieces.push(div);
+        }
+      }
+
+      shuffleArray(pieces);
+      for (const p of pieces) board.appendChild(p);
+      startTimer();
+      displayProfileBar();
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function checkWin() {
+      const board = document.getElementById('puzzle-board');
+      const all = board.querySelectorAll('.piece');
+      for (let i = 0; i < all.length; i++) {
+        if (parseInt(all[i].getAttribute('data-position')) !== i) {
+          return;
+        }
+      }
+      stopTimer();
+
+      // Add 50 points to profile!
+      try {
+        let profiles = JSON.parse(localStorage.getItem('puzzle-profiles')||'[]');
+        let idx = parseInt(localStorage.getItem('puzzle-selected')) || 0;
+        if (profiles && profiles[idx]) {
+          profiles[idx].points = (parseInt(profiles[idx].points)||0) + 50;
+          localStorage.setItem('puzzle-profiles', JSON.stringify(profiles));
+        }
+      } catch(e){}
+      displayProfileBar();
+      setTimeout(() => window.location.href = 'thankyou.html', 200);
+    }
+
+    window.onload = createPuzzle;
+  </script>
+</body>
+</html>
